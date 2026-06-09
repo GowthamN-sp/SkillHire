@@ -1,0 +1,59 @@
+{# templates/partials/_job_form.html
+   Shared between create_job.html and edit_job.html #}
+
+<div class="card mb-3">
+  <div class="card-header"><i class="ri-briefcase-line"></i> Job Details</div>
+  <div class="card-body">
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Job Title *</label>
+        {{ form.title }}
+        {% if form.title.errors %}
+          <p class="form-error">{{ form.title.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category *</label>
+        {{ form.category }}
+        {% if form.category.errors %}
+          <p class="form-error">{{ form.category.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Monthly Salary (₹) *</label>
+        {{ form.salary }}
+        {% if form.salary.errors %}
+          <p class="form-error">{{ form.salary.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location *</label>
+        {{ form.location }}
+        {% if form.location.errors %}
+          <p class="form-error">{{ form.location.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Contact Phone</label>
+      {{ form.phone }}
+      <p class="form-hint">Workers can contact you via WhatsApp on this number.</p>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Job Description *</label>
+      {{ form.description }}
+      {% if form.description.errors %}
+        <p class="form-error">{{ form.description.errors.0 }}</p>{% endif %}
+      <p class="form-hint">Describe the role, working hours, requirements, and any perks.</p>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Job Image</label>
+      {{ form.image }}
+      <p class="form-hint">Optional. A relevant photo makes your listing stand out.</p>
+    </div>
+
+  </div>
+</div>

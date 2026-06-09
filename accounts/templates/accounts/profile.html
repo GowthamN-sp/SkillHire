@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_user.get_full_name|default:profile_user.username }}{% endblock %}
+
+{% block content %}
+<div class="container profile-page">
+
+  {# ── Profile Hero ───────────────────────────────────────── #}
+  <div class="profile-hero card">
+    <div class="profile-cover"></div>
+    <div class="profile-hero-body">
+      <div class="profile-avatar-wrap">
+        {% if profile.image %}
+          <img src="{{ profile.image.url }}" alt="{{ profile_user.username }}" class="profile-avatar" />
+        {% else %}
+          <div class="profile-avatar profile-avatar--placeholder">
+            {{ profile_user.username|first|upper }}
+          </div>
+        {% endif %}
+        {% if request.user == profile_user %}
+          <a href="{% url 'edit_profile' %}" class="profile-avatar-edit" title="Edit profile">
+            <i class="ri-pencil-line"></i>
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="profile-info">
+        <div class="profile-name-row">
+          <h1 class="profile-name">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+          <span class="badge {% if profile.user_type == 'employer' %}badge-primary{% else %}badge-success{% endif %}">
+            {{ profile.get_user_type_display }}
+          </span>
+        </div>
+        {% if profile.location %}
+          <p class="profile-meta"><i class="ri-map-pin-line"></i> {{ profile.location }}</p>
+        {% endif %}
+        {% if profile.phone %}
+          <p class="profile-meta"><i class="ri-phone-line"></i> {{ profile.phone }}</p>
+        {% endif %}
+        <p class="profile-meta"><i class="ri-mail-line"></i> {{ profile_user.email }}</p>
+      </div>
+
+      {% if request.user == profile_user %}
+        <a href="{% url 'edit_profile' %}" class="btn btn-outline btn-sm profile-edit-btn">
+          <i class="ri-settings-3-line"></i> Edit Profile
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="profile-grid">
+    {# ── Left column ──────────────────────────────────────── #}
+    <div class="profile-left">
+
+      {% if profile.bio %}
+      <div class="card card-body profile-section">
+        <h3 class="profile-section-title"><i class="ri-user-line"></i> About</h3>
+        <p>{{ profile.bio }}</p>
+      </div>
+      {% endif %}
+
+      {% if profile.skills and profile.user_type == 'worker' %}
+      <div class="card card-body profile-section">
+        <h3 class="profile-section-title"><i class="ri-tools-line"></i> Skills</h3>
+        <div class="skills-list">
+          {% for skill in profile.get_skills_list %}
+            <span class="badge badge-primary skill-tag">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if profile.experience and profile.user_type == 'worker' %}
+      <div class="card card-body profile-section">
+        <h3 class="profile-section-title"><i class="ri-briefcase-line"></i> Experience</h3>
+        <p>{{ profile.experience }}</p>
+      </div>
+      {% endif %}
+
+    </div>
+
+    {# ── Right column ─────────────────────────────────────── #}
+    <div class="profile-right">
+
+      {% if profile.user_type == 'employer' and posted_jobs %}
+      <div class="card profile-section">
+        <div class="card-header">
+          <i class="ri-briefcase-line"></i> Posted Jobs
+          <span class="badge badge-gray" style="margin-left:.5rem">{{ posted_jobs|length }}</span>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:.75rem;">
+          {% for job in posted_jobs %}
+            <a href="{% url 'job_detail' job.pk %}" class="mini-job-card">
+              <div>
+                <p class="mini-job-title">{{ job.title }}</p>
+                <p class="text-muted">{{ job.location }} · ₹{{ job.salary }}/mo</p>
+              </div>
+              <span class="badge badge-gray">{{ job.category }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if profile.user_type == 'worker' %}
+      <div class="card card-body profile-section profile-stats">
+        <h3 class="profile-section-title"><i class="ri-bar-chart-line"></i> Stats</h3>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-number">{{ profile_user.application_set.count }}</span>
+            <span class="stat-label">Applied</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">{{ profile_user.saved_jobs.count }}</span>
+            <span class="stat-label">Saved</span>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

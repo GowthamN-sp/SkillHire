@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="container--md" style="padding: 2rem 1.25rem;">
+
+  <div class="page-header mb-4" style="display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <h1 class="section-title">Notifications</h1>
+      <p class="section-subtitle">Stay updated on your applications and jobs.</p>
+    </div>
+    {% if notifications %}
+      <button class="btn btn-outline btn-sm" id="markAllReadBtn">
+        <i class="ri-check-double-line"></i> Mark all read
+      </button>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+    <div class="notifications-list">
+      {% for notif in notifications %}
+        <div class="notif-item {% if not notif.is_read %}notif-item--unread{% endif %}"
+             id="notif-{{ notif.pk }}">
+          <div class="notif-dot {% if not notif.is_read %}notif-dot--active{% endif %}"></div>
+          <div class="notif-content">
+            {% if notif.link %}
+              <a href="{{ notif.link }}" class="notif-message">{{ notif.message }}</a>
+            {% else %}
+              <p class="notif-message">{{ notif.message }}</p>
+            {% endif %}
+            <span class="notif-time text-muted">
+              <i class="ri-time-line"></i> {{ notif.created_at|timesince }} ago
+            </span>
+          </div>
+          <button class="notif-delete-btn" data-notif-id="{{ notif.pk }}" title="Delete">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon">🔔</span>
+      <h3>All caught up!</h3>
+      <p>No notifications yet. Activity will appear here.</p>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const csrfToken = '{{ csrf_token }}';
+
+  // Mark all as read
+  document.getElementById('markAllReadBtn')?.addEventListener('click', () => {
+    fetch("{% url 'mark_all_read' %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken },
+    }).then(() => {
+      document.querySelectorAll('.notif-item--unread').forEach(el => {
+        el.classList.remove('notif-item--unread');
+      });
+      document.querySelectorAll('.notif-dot--active').forEach(el => {
+        el.classList.remove('notif-dot--active');
+      });
+    });
+  });
+
+  // Delete individual notification
+  document.querySelectorAll('.notif-delete-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const id = this.dataset.notifId;
+      fetch(`/notifications/${id}/delete/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken },
+      }).then(() => {
+        document.getElementById(`notif-${id}`)?.remove();
+      });
+    });
+  });
+</script>
+{% endblock %}

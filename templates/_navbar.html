@@ -1,0 +1,121 @@
+{# templates/partials/_navbar.html #}
+{% load static %}
+
+<nav class="navbar" id="navbar">
+  <div class="nav-container">
+
+    {# ── Logo ── #}
+    <a href="{% url 'home' %}" class="nav-logo">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">Skill<span class="logo-accent">Hire</span></span>
+    </a>
+
+    {# ── Desktop links ── #}
+    <ul class="nav-links" id="navLinks">
+      <li>
+        <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+          <i class="ri-home-line"></i> Home
+        </a>
+      </li>
+
+      {% if user.is_authenticated %}
+        <li>
+          <a href="{% url 'dashboard' %}" class="nav-link {% if 'dashboard' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="ri-dashboard-line"></i> Dashboard
+          </a>
+        </li>
+
+        {# Worker-specific links #}
+        {% if user.profile.user_type == 'worker' %}
+          <li>
+            <a href="{% url 'saved_jobs' %}" class="nav-link {% if request.resolver_match.url_name == 'saved_jobs' %}active{% endif %}">
+              <i class="ri-bookmark-line"></i> Saved
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'applied_jobs' %}" class="nav-link {% if request.resolver_match.url_name == 'applied_jobs' %}active{% endif %}">
+              <i class="ri-file-list-line"></i> Applied
+            </a>
+          </li>
+        {% endif %}
+
+        {# Employer-specific links #}
+        {% if user.profile.user_type == 'employer' %}
+          <li>
+            <a href="{% url 'create_job' %}" class="nav-link {% if request.resolver_match.url_name == 'create_job' %}active{% endif %}">
+              <i class="ri-add-circle-line"></i> Post Job
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'my_jobs' %}" class="nav-link {% if request.resolver_match.url_name == 'my_jobs' %}active{% endif %}">
+              <i class="ri-briefcase-line"></i> My Jobs
+            </a>
+          </li>
+        {% endif %}
+
+        {# Notification Bell #}
+        <li class="nav-notification">
+          <a href="{% url 'notifications' %}" class="nav-link notification-bell">
+            <i class="ri-notification-3-line"></i>
+            {% if unread_notifications_count > 0 %}
+              <span class="notif-badge">{{ unread_notifications_count }}</span>
+            {% endif %}
+          </a>
+        </li>
+
+        {# Profile Dropdown #}
+        <li class="nav-dropdown">
+          <button class="nav-avatar-btn" id="profileDropdownBtn" aria-expanded="false">
+            {% if user.profile.image %}
+              <img src="{{ user.profile.image.url }}" alt="{{ user.username }}" class="nav-avatar-img" />
+            {% else %}
+              <span class="nav-avatar-placeholder">{{ user.username|first|upper }}</span>
+            {% endif %}
+            <i class="ri-arrow-down-s-line"></i>
+          </button>
+          <div class="dropdown-menu" id="profileDropdown">
+            <div class="dropdown-header">
+              <p class="dropdown-name">{{ user.get_full_name|default:user.username }}</p>
+              <p class="dropdown-role">{{ user.profile.get_user_type_display }}</p>
+            </div>
+            <hr class="dropdown-divider" />
+            <a href="{% url 'profile' user.username %}" class="dropdown-item">
+              <i class="ri-user-line"></i> My Profile
+            </a>
+            <a href="{% url 'edit_profile' %}" class="dropdown-item">
+              <i class="ri-settings-3-line"></i> Settings
+            </a>
+            <hr class="dropdown-divider" />
+            <a href="{% url 'logout' %}" class="dropdown-item dropdown-item--danger">
+              <i class="ri-logout-box-line"></i> Logout
+            </a>
+          </div>
+        </li>
+
+      {% else %}
+        <li>
+          <a href="{% url 'login' %}" class="btn btn-outline btn-sm">Login</a>
+        </li>
+        <li>
+          <a href="{% url 'signup' %}" class="btn btn-primary btn-sm">Sign Up</a>
+        </li>
+      {% endif %}
+
+      {# Dark mode toggle #}
+      <li>
+        <button class="dark-toggle" id="darkToggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <i class="ri-moon-line" id="darkIcon"></i>
+        </button>
+      </li>
+    </ul>
+
+    {# ── Mobile hamburger ── #}
+    <button class="hamburger" id="hamburger" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+
+  </div>
+</nav>
+
+{# Mobile drawer overlay #}
+<div class="nav-overlay" id="navOverlay"></div>

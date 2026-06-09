@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Post a Job{% endblock %}
+
+{% block content %}
+<div class="container--md" style="padding:2rem 1.25rem">
+
+  <div class="page-header mb-4">
+    <h1 class="section-title">Post a New Job</h1>
+    <p class="section-subtitle">Fill in the details to attract the right candidates.</p>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include 'partials/_job_form.html' %}
+    <div style="display:flex;gap:1rem;justify-content:flex-end;margin-top:1.5rem">
+      <a href="{% url 'my_jobs' %}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary btn-lg">
+        <i class="ri-send-plane-fill"></i> Post Job
+      </button>
+    </div>
+  </form>
+
+</div>
+{% endblock %}

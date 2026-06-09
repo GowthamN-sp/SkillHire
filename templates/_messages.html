@@ -1,0 +1,22 @@
+
+{# ══════════════════════════════════════════════════ #}
+{#  FILE: templates/partials/_messages.html           #}
+{# ══════════════════════════════════════════════════ #}
+
+{% if messages %}
+<div class="toast-container" id="toastContainer">
+  {% for message in messages %}
+    <div class="toast toast--{{ message.tags }}" role="alert">
+      {% if message.tags == 'success' %}<i class="ri-checkbox-circle-line"></i>
+      {% elif message.tags == 'error' %}<i class="ri-error-warning-line"></i>
+      {% elif message.tags == 'warning' %}<i class="ri-alert-line"></i>
+      {% else %}<i class="ri-information-line"></i>
+      {% endif %}
+      <span>{{ message }}</span>
+      <button class="toast-close" onclick="this.parentElement.remove()">
+        <i class="ri-close-line"></i>
+      </button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

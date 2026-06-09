@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Edit Job{% endblock %}
+
+{% block content %}
+<div class="container--md" style="padding:2rem 1.25rem">
+
+  <div class="page-header mb-4">
+    <a href="{% url 'my_jobs' %}" class="back-link mb-2">
+      <i class="ri-arrow-left-line"></i> My Jobs
+    </a>
+    <h1 class="section-title mt-2">Edit: {{ job.title }}</h1>
+    <p class="section-subtitle">Update the details for this listing.</p>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include 'partials/_job_form.html' %}
+
+    {% if job.image %}
+      <div class="current-image-preview card card-body mb-3">
+        <p class="form-label mb-2">Current Image</p>
+        <img src="{{ job.image.url }}" alt="Current"
+             style="max-width:200px; border-radius:var(--radius-sm);" />
+      </div>
+    {% endif %}
+
+    <div style="display:flex;gap:1rem;justify-content:flex-end;margin-top:1.5rem">
+      <a href="{% url 'my_jobs' %}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary btn-lg">
+        <i class="ri-save-line"></i> Save Changes
+      </button>
+    </div>
+  </form>
+
+</div>
+{% endblock %}

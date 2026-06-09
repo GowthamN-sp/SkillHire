@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}My Applications{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 2rem 1.25rem;">
+
+  <div class="page-header mb-4">
+    <h1 class="section-title">My Applications</h1>
+    <p class="section-subtitle">Track all the jobs you've applied for.</p>
+  </div>
+
+  {% if applications %}
+    <div class="applications-list">
+      {% for app in applications %}
+        <div class="application-card card">
+          <div class="application-card-body">
+
+            {# Job image #}
+            <div class="app-job-img">
+              {% if app.job.image %}
+                <img src="{{ app.job.image.url }}" alt="{{ app.job.title }}" />
+              {% else %}
+                <div class="app-job-img-placeholder">
+                  {{ app.job.get_category_display|first|upper }}
+                </div>
+              {% endif %}
+            </div>
+
+            {# Job info #}
+            <div class="app-info">
+              <div class="app-info-top">
+                <div>
+                  <a href="{% url 'job_detail' app.job.pk %}" class="app-job-title">
+                    {{ app.job.title }}
+                  </a>
+                  <p class="text-muted app-job-meta">
+                    <i class="ri-map-pin-line"></i> {{ app.job.location }}
+                    &nbsp;·&nbsp;
+                    <i class="ri-money-rupee-circle-line"></i> ₹{{ app.job.salary }}/mo
+                  </p>
+                </div>
+                <span class="badge
+                  {% if app.status == 'accepted' %}badge-success
+                  {% elif app.status == 'rejected' %}badge-danger
+                  {% else %}badge-warning{% endif %}">
+                  {% if app.status == 'accepted' %}<i class="ri-checkbox-circle-line"></i>
+                  {% elif app.status == 'rejected' %}<i class="ri-close-circle-line"></i>
+                  {% else %}<i class="ri-time-line"></i>{% endif %}
+                  {{ app.get_status_display }}
+                </span>
+              </div>
+
+              {% if app.cover_note %}
+                <p class="app-cover-note">"{{ app.cover_note|truncatechars:120 }}"</p>
+              {% endif %}
+
+              <div class="app-footer">
+                <span class="text-muted">
+                  <i class="ri-calendar-line"></i>
+                  Applied {{ app.applied_at|timesince }} ago
+                  · Posted by
+                  <a href="{% url 'profile' app.job.user.username %}">
+                    {{ app.job.user.get_full_name|default:app.job.user.username }}
+                  </a>
+                </span>
+                {% if app.status == 'pending' %}
+                  <form method="POST" action="{% url 'withdraw_application' app.pk %}"
+                        style="display:inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline btn-sm"
+                            onclick="return confirm('Withdraw application?')">
+                      <i class="ri-close-line"></i> Withdraw
+                    </button>
+                  </form>
+                {% endif %}
+                {% if app.job.phone and app.status == 'accepted' %}
+                  <a href="https://wa.me/{{ app.job.phone|cut:' '|cut:'+' }}"
+                     target="_blank" class="btn btn-success btn-sm">
+                    <i class="ri-whatsapp-line"></i> Contact Employer
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon">📋</span>
+      <h3>No applications yet</h3>
+      <p>Browse open jobs and apply to get started.</p>
+      <a href="{% url 'home' %}" class="btn btn-primary">
+        <i class="ri-search-line"></i> Browse Jobs
+      </a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+<div class="container dashboard-page">
+
+  {# ── Greeting ────────────────────────────────────────────── #}
+  <div class="dashboard-greeting">
+    <div>
+      <h1 class="section-title">
+        👋 Hello, {{ request.user.first_name|default:request.user.username }}!
+      </h1>
+      <p class="section-subtitle">Here's your job search overview.</p>
+    </div>
+    <a href="{% url 'home' %}" class="btn btn-primary">
+      <i class="ri-search-line"></i> Browse Jobs
+    </a>
+  </div>
+
+  {# ── Stat cards ──────────────────────────────────────────── #}
+  <div class="stats-row">
+    <div class="stat-card stat-card--blue">
+      <div class="stat-card-icon"><i class="ri-send-plane-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_applied }}</p>
+        <p class="stat-card-label">Applied</p>
+      </div>
+    </div>
+    <div class="stat-card stat-card--green">
+      <div class="stat-card-icon"><i class="ri-checkbox-circle-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_accepted }}</p>
+        <p class="stat-card-label">Accepted</p>
+      </div>
+    </div>
+    <div class="stat-card stat-card--yellow">
+      <div class="stat-card-icon"><i class="ri-time-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_pending }}</p>
+        <p class="stat-card-label">Pending</p>
+      </div>
+    </div>
+    <div class="stat-card stat-card--red">
+      <div class="stat-card-icon"><i class="ri-close-circle-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_rejected }}</p>
+        <p class="stat-card-label">Rejected</p>
+      </div>
+    </div>
+    <div class="stat-card stat-card--purple">
+      <div class="stat-card-icon"><i class="ri-bookmark-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_saved }}</p>
+        <p class="stat-card-label">Saved</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+
+    {# ── Left column ──────────────────────────────────────── #}
+    <div class="dashboard-left">
+
+      {# Activity chart #}
+      <div class="card card-body dashboard-section">
+        <div class="section-header-row">
+          <h3 class="dashboard-section-title">
+            <i class="ri-bar-chart-2-line"></i> Activity (Last 14 Days)
+          </h3>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="activityChart" height="90"></canvas>
+        </div>
+      </div>
+
+      {# Recent applications ────────────────────────────────── #}
+      <div class="card dashboard-section">
+        <div class="card-header section-header-row">
+          <span><i class="ri-file-list-line"></i> Recent Applications</span>
+          <a href="{% url 'applied_jobs' %}" class="view-all-link">View all →</a>
+        </div>
+        <div class="card-body" style="padding:0">
+          {% if recent_apps %}
+            {% for app in recent_apps %}
+              <div class="activity-row">
+                <div class="activity-icon activity-icon--{{ app.status }}">
+                  {% if app.status == 'accepted' %}<i class="ri-checkbox-circle-line"></i>
+                  {% elif app.status == 'rejected' %}<i class="ri-close-circle-line"></i>
+                  {% else %}<i class="ri-time-line"></i>{% endif %}
+                </div>
+                <div class="activity-info">
+                  <a href="{% url 'job_detail' app.job.pk %}" class="activity-title">
+                    {{ app.job.title }}
+                  </a>
+                  <p class="text-muted activity-meta">
+                    {{ app.job.location }} · {{ app.applied_at|timesince }} ago
+                  </p>
+                </div>
+                <span class="badge
+                  {% if app.status == 'accepted' %}badge-success
+                  {% elif app.status == 'rejected' %}badge-danger
+                  {% else %}badge-warning{% endif %}">
+                  {{ app.get_status_display }}
+                </span>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state" style="padding:2rem">
+              <span class="empty-state-icon">📋</span>
+              <h3>No applications yet</h3>
+              <p>Start applying to jobs below.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+
+    {# ── Right column ─────────────────────────────────────── #}
+    <div class="dashboard-right">
+
+      {# Profile completeness ──────────────────────────────── #}
+      <div class="card card-body dashboard-section">
+        <h3 class="dashboard-section-title mb-3">
+          <i class="ri-user-line"></i> Profile Completeness
+        </h3>
+        {% with profile=request.user.profile %}
+          {% comment %}
+            Calculate a simple score based on filled fields.
+            We'll handle this in the template with conditionals.
+          {% endcomment %}
+          <div class="profile-completion">
+            <div class="completion-item {% if profile.image %}done{% endif %}">
+              <i class="{% if profile.image %}ri-checkbox-circle-fill{% else %}ri-checkbox-blank-circle-line{% endif %}"></i>
+              Profile photo
+            </div>
+            <div class="completion-item {% if request.user.profile.bio %}done{% endif %}">
+              <i class="{% if profile.bio %}ri-checkbox-circle-fill{% else %}ri-checkbox-blank-circle-line{% endif %}"></i>
+              Bio / About
+            </div>
+            <div class="completion-item {% if profile.skills %}done{% endif %}">
+              <i class="{% if profile.skills %}ri-checkbox-circle-fill{% else %}ri-checkbox-blank-circle-line{% endif %}"></i>
+              Skills
+            </div>
+            <div class="completion-item {% if profile.phone %}done{% endif %}">
+              <i class="{% if profile.phone %}ri-checkbox-circle-fill{% else %}ri-checkbox-blank-circle-line{% endif %}"></i>
+              Phone number
+            </div>
+            <div class="completion-item {% if profile.location %}done{% endif %}">
+              <i class="{% if profile.location %}ri-checkbox-circle-fill{% else %}ri-checkbox-blank-circle-line{% endif %}"></i>
+              Location
+            </div>
+            <div class="completion-item {% if profile.experience %}done{% endif %}">
+              <i class="{% if profile.experience %}ri-checkbox-circle-fill{% else %}ri-checkbox-blank-circle-line{% endif %}"></i>
+              Experience
+            </div>
+          </div>
+          <a href="{% url 'edit_profile' %}" class="btn btn-outline btn-full mt-3">
+            <i class="ri-pencil-line"></i> Complete Profile
+          </a>
+        {% endwith %}
+      </div>
+
+      {# Quick links ────────────────────────────────────────── #}
+      <div class="card card-body dashboard-section">
+        <h3 class="dashboard-section-title mb-3">
+          <i class="ri-links-line"></i> Quick Links
+        </h3>
+        <div class="quick-links">
+          <a href="{% url 'applied_jobs' %}" class="quick-link-item">
+            <i class="ri-file-list-line"></i> My Applications
+          </a>
+          <a href="{% url 'saved_jobs' %}" class="quick-link-item">
+            <i class="ri-bookmark-line"></i> Saved Jobs
+          </a>
+          <a href="{% url 'notifications' %}" class="quick-link-item">
+            <i class="ri-notification-3-line"></i> Notifications
+          </a>
+          <a href="{% url 'edit_profile' %}" class="quick-link-item">
+            <i class="ri-settings-3-line"></i> Edit Profile
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  {# ── Recommended Jobs ──────────────────────────────────── #}
+  {% if recommended_jobs %}
+  <div class="card dashboard-section mt-4">
+    <div class="card-header section-header-row">
+      <span><i class="ri-magic-line"></i> Recommended for You</span>
+      <a href="{% url 'home' %}" class="view-all-link">See all →</a>
+    </div>
+    <div class="card-body">
+      <div class="recommended-grid">
+        {% for job in recommended_jobs %}
+          <a href="{% url 'job_detail' job.pk %}" class="recommended-card">
+            <span class="badge badge-primary">{{ job.get_category_display }}</span>
+            <p class="recommended-title">{{ job.title }}</p>
+            <p class="text-muted recommended-meta">
+              <i class="ri-map-pin-line"></i> {{ job.location }}
+              &nbsp;·&nbsp; ₹{{ job.salary }}/mo
+            </p>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridColor  = isDark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.06)';
+  const labelColor = isDark ? '#94a3b8' : '#6b7280';
+
+  const ctx = document.getElementById('activityChart').getContext('2d');
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, 160);
+  gradient.addColorStop(0, 'rgba(79,70,229,.35)');
+  gradient.addColorStop(1, 'rgba(79,70,229,0)');
+
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: JSON.parse('{{ chart_data.labels|escapejs }}'),
+      datasets: [{
+        label: 'Applications',
+        data: JSON.parse('{{ chart_data.counts|escapejs }}'),
+        borderColor: '#4f46e5',
+        backgroundColor: gradient,
+        borderWidth: 2.5,
+        pointBackgroundColor: '#4f46e5',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        fill: true,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: {
+          grid: { color: gridColor },
+          ticks: { color: labelColor, font: { size: 11 } }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            stepSize: 1,
+            color: labelColor,
+            font: { size: 11 }
+          },
+          grid: { color: gridColor }
+        }
+      }
+    }
+  });
+</script>
+{% endblock %}

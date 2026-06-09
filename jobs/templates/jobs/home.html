@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+{% block title %}Find Jobs{% endblock %}
+
+{% block content %}
+
+<!-- {# ══════════════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════════════ #} -->
+<section class="hero">
+  <div class="hero-bg-blur"></div>
+  <div class="container hero-inner">
+    <div class="hero-text">
+      <span class="hero-eyebrow">🇮🇳 India's Blue-Collar Job Platform</span>
+      <h1 class="hero-title">
+        Find Skilled Workers.<br>Find Better Jobs.
+      </h1>
+      <p class="hero-subtitle">
+        Connect directly with maids, drivers, security guards, electricians,
+        and more — no middleman, no fees.
+      </p>
+      {% if not user.is_authenticated %}
+        <div class="hero-cta">
+          <a href="{% url 'signup' %}" class="btn btn-primary btn-lg">
+            Get Started Free <i class="ri-arrow-right-line"></i>
+          </a>
+          <a href="#jobs" class="btn btn-outline btn-lg">
+            Browse Jobs
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+    {# Floating stat pills #}
+    <div class="hero-stats">
+      <div class="hero-stat-pill">
+        <i class="ri-briefcase-fill"></i>
+        <span><strong>{{ jobs.paginator.count }}+</strong> Jobs Listed</span>
+      </div>
+      <div class="hero-stat-pill">
+        <i class="ri-user-fill"></i>
+        <span><strong>Free</strong> to Join</span>
+      </div>
+      <div class="hero-stat-pill">
+        <i class="ri-whatsapp-line"></i>
+        <span><strong>Direct</strong> Contact</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- {# ══════════════════════════════════════════════════════════
+   CATEGORY PILLS
+══════════════════════════════════════════════════════════ #} -->
+<section class="categories-bar">
+  <div class="container">
+    <div class="category-pills" id="categoryPills">
+      <a href="?" class="category-pill {% if not category %}active{% endif %}">
+        <i class="ri-apps-line"></i> All
+      </a>
+      {% for value, label in categories %}
+        <a href="?category={{ value }}{% if query %}&q={{ query }}{% endif %}{% if location %}&location={{ location }}{% endif %}"
+           class="category-pill {% if category == value %}active{% endif %}">
+          {% if value == 'maid' %}🧹
+          {% elif value == 'driver' %}🚗
+          {% elif value == 'security' %}🛡️
+          {% elif value == 'cleaning' %}🏠
+          {% elif value == 'babysitter' %}👶
+          {% elif value == 'delivery' %}📦
+          {% elif value == 'electrician' %}⚡
+          {% elif value == 'plumber' %}🔧
+          {% elif value == 'cook' %}🍳
+          {% elif value == 'gardener' %}🌿
+          {% else %}💼{% endif %}
+          {{ label }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- {# ══════════════════════════════════════════════════════════
+   SEARCH + FILTERS
+══════════════════════════════════════════════════════════ #} -->
+<section class="search-section" id="jobs">
+  <div class="container">
+    <form method="GET" class="search-bar-form" id="searchForm">
+      {# Preserve category if set #}
+      {% if category %}
+        <input type="hidden" name="category" value="{{ category }}">
+      {% endif %}
+
+      <div class="search-bar">
+        <div class="search-field">
+          <i class="ri-search-line search-field-icon"></i>
+          <input type="text" name="q" value="{{ query }}"
+                 placeholder="Job title, skill, keyword…"
+                 class="search-input" autocomplete="off" />
+        </div>
+        <div class="search-divider"></div>
+        <div class="search-field">
+          <i class="ri-map-pin-line search-field-icon"></i>
+          <input type="text" name="location" value="{{ location }}"
+                 placeholder="Location…"
+                 class="search-input" autocomplete="off" />
+        </div>
+        <button type="submit" class="btn btn-primary search-submit-btn">
+          <i class="ri-search-line"></i>
+          <span>Search</span>
+        </button>
+      </div>
+
+      {# Advanced filters (collapsible) #}
+      <div class="advanced-filters" id="advancedFilters">
+        <div class="filter-row">
+          <div class="filter-group">
+            <label class="form-label">Min Salary (₹/mo)</label>
+            <input type="number" name="salary_min" value="{{ salary_min }}"
+                   placeholder="e.g. 5000" class="form-control" min="0">
+          </div>
+          <div class="filter-group">
+            <label class="form-label">Max Salary (₹/mo)</label>
+            <input type="number" name="salary_max" value="{{ salary_max }}"
+                   placeholder="e.g. 20000" class="form-control" min="0">
+          </div>
+          <div class="filter-group filter-actions">
+            <button type="submit" class="btn btn-primary">Apply Filters</button>
+            <a href="/" class="btn btn-outline">Clear All</a>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    {# Toggle advanced filters button #}
+    <div class="filter-toggle-row">
+      <p class="results-count">
+        {% if query or location or category or salary_min or salary_max %}
+          <strong>{{ jobs.paginator.count }}</strong> result{{ jobs.paginator.count|pluralize }}
+          {% if query %}for "<em>{{ query }}</em>"{% endif %}
+          {% if location %}in <em>{{ location }}</em>{% endif %}
+          — <a href="/">Clear filters</a>
+        {% else %}
+          <strong>{{ jobs.paginator.count }}</strong> job{{ jobs.paginator.count|pluralize }} available
+        {% endif %}
+      </p>
+      <button class="btn btn-outline btn-sm" id="filterToggleBtn">
+        <i class="ri-equalizer-line"></i> Salary Filter
+      </button>
+    </div>
+
+  </div>
+</section>
+
+<!-- {# ══════════════════════════════════════════════════════════
+   JOB CARDS GRID
+══════════════════════════════════════════════════════════ #} -->
+<section class="jobs-section">
+  <div class="container">
+
+    {% if jobs %}
+      <div class="jobs-grid" id="jobsGrid">
+        {% for job in jobs %}
+          <div class="job-card card" data-job-id="{{ job.pk }}">
+
+            {# Card image #}
+            <div class="job-card-img-wrap">
+              {% if job.image %}
+                <img src="{{ job.image.url }}" alt="{{ job.title }}" class="job-card-img" loading="lazy" />
+              {% else %}
+                <div class="job-card-img-placeholder">
+                  {% if job.category == 'maid' %}🧹
+                  {% elif job.category == 'driver' %}🚗
+                  {% elif job.category == 'security' %}🛡️
+                  {% elif job.category == 'cleaning' %}🏠
+                  {% elif job.category == 'babysitter' %}👶
+                  {% elif job.category == 'delivery' %}📦
+                  {% elif job.category == 'electrician' %}⚡
+                  {% elif job.category == 'plumber' %}🔧
+                  {% elif job.category == 'cook' %}🍳
+                  {% elif job.category == 'gardener' %}🌿
+                  {% else %}💼{% endif %}
+                </div>
+              {% endif %}
+              <span class="job-card-category badge badge-primary">
+                {{ job.get_category_display }}
+              </span>
+              {% if user.is_authenticated and user.profile.user_type == 'worker' %}
+                <button class="job-card-save save-btn {% if user in job.saved_by.all %}saved{% endif %}"
+                        data-job-id="{{ job.pk }}" title="Save job">
+                  <i class="{% if user in job.saved_by.all %}ri-bookmark-fill{% else %}ri-bookmark-line{% endif %}"></i>
+                </button>
+              {% endif %}
+            </div>
+
+            {# Card body #}
+            <div class="job-card-body">
+              <h3 class="job-card-title">
+                <a href="{% url 'job_detail' job.pk %}">{{ job.title }}</a>
+              </h3>
+
+              <div class="job-card-meta">
+                <span><i class="ri-map-pin-line"></i> {{ job.location }}</span>
+                <span><i class="ri-money-rupee-circle-line"></i> ₹{{ job.salary }}/mo</span>
+              </div>
+
+              <p class="job-card-desc">
+                {{ job.description|truncatechars:90 }}
+              </p>
+            </div>
+
+            {# Card footer #}
+            <div class="job-card-footer">
+              <div class="job-card-poster">
+                {% if job.user.profile.image %}
+                  <img src="{{ job.user.profile.image.url }}"
+                       alt="{{ job.user.username }}" class="poster-avatar" />
+                {% else %}
+                  <span class="poster-avatar poster-avatar--placeholder">
+                    {{ job.user.username|first|upper }}
+                  </span>
+                {% endif %}
+                <span class="poster-name text-muted">
+                  {{ job.user.get_full_name|default:job.user.username }}
+                </span>
+              </div>
+
+              <div class="job-card-actions">
+                {% if user.is_authenticated and user.profile.user_type == 'worker' %}
+                  {% if job.pk in applied_ids %}
+                    <span class="badge badge-success">
+                      <i class="ri-checkbox-circle-line"></i> Applied
+                    </span>
+                  {% else %}
+                    <a href="{% url 'job_detail' job.pk %}" class="btn btn-primary btn-sm">
+                      Apply
+                    </a>
+                  {% endif %}
+                {% elif user.is_authenticated and user.profile.user_type == 'employer' %}
+                  {% if job.user == user %}
+                    <a href="{% url 'applicants' job.pk %}" class="btn btn-outline btn-sm">
+                      <i class="ri-group-line"></i> {{ job.get_applicant_count }}
+                    </a>
+                  {% endif %}
+                {% else %}
+                  <a href="{% url 'job_detail' job.pk %}" class="btn btn-outline btn-sm">
+                    View Job
+                  </a>
+                {% endif %}
+
+                {% if job.phone %}
+                  <a href="https://wa.me/{{ job.phone|cut:' '|cut:'+' }}"
+                     target="_blank" rel="noopener"
+                     class="btn btn-success btn-sm wa-btn" title="WhatsApp">
+                    <i class="ri-whatsapp-line"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+
+          </div>
+        {% endfor %}
+      </div>
+
+      {# ── Pagination ──────────────────────────────────────── #}
+      {% if jobs.has_other_pages %}
+        <div class="pagination-wrap">
+          {% if jobs.has_previous %}
+            <a href="?page={{ jobs.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if location %}&location={{ location }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if salary_min %}&salary_min={{ salary_min }}{% endif %}{% if salary_max %}&salary_max={{ salary_max }}{% endif %}"
+               class="btn btn-outline btn-sm">
+              <i class="ri-arrow-left-line"></i> Prev
+            </a>
+          {% endif %}
+
+          <span class="pagination-info">
+            Page {{ jobs.number }} of {{ jobs.paginator.num_pages }}
+          </span>
+
+          {% if jobs.has_next %}
+            <a href="?page={{ jobs.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if location %}&location={{ location }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if salary_min %}&salary_min={{ salary_min }}{% endif %}{% if salary_max %}&salary_max={{ salary_max }}{% endif %}"
+               class="btn btn-outline btn-sm">
+              Next <i class="ri-arrow-right-line"></i>
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-state-icon">🔍</span>
+        <h3>No jobs found</h3>
+        <p>Try different keywords, a different location, or clear your filters.</p>
+        <a href="/" class="btn btn-primary">
+          <i class="ri-refresh-line"></i> Clear Filters
+        </a>
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+
+<!-- {# ══════════════════════════════════════════════════════════
+   HOW IT WORKS (shown only when no search active)
+══════════════════════════════════════════════════════════ #} -->
+{% if not query and not location and not category and jobs.number == 1 %}
+<section class="how-it-works">
+  <div class="container">
+    <div class="section-header" style="text-align:center; margin-bottom:2.5rem">
+      <h2 class="section-title">How SkillHire Works</h2>
+      <p class="section-subtitle">Simple, fast, free — for both workers and employers.</p>
+    </div>
+    <div class="hiw-grid">
+      <div class="hiw-card">
+        <div class="hiw-icon">📝</div>
+        <h3>1. Sign Up</h3>
+        <p>Create your free account as a worker or employer in under 2 minutes.</p>
+      </div>
+      <div class="hiw-card">
+        <div class="hiw-icon">🔍</div>
+        <h3>2. Browse or Post</h3>
+        <p>Workers browse open jobs. Employers post listings with one click.</p>
+      </div>
+      <div class="hiw-card">
+        <div class="hiw-icon">📲</div>
+        <h3>3. Connect Directly</h3>
+        <p>Apply, message via WhatsApp, and get hired — no middleman involved.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/* ── Save/Unsave toggle (AJAX) ─────────────────────────── */
+document.querySelectorAll('.save-btn').forEach(btn => {
+  btn.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const jobId = this.dataset.jobId;
+    const icon  = this.querySelector('i');
+    fetch(`/jobs/${jobId}/save/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+    })
+    .then(r => r.json())
+    .then(data => {
+      icon.className = data.saved ? 'ri-bookmark-fill' : 'ri-bookmark-line';
+      this.classList.toggle('saved', data.saved);
+    });
+  });
+});
+
+/* ── Advanced filter toggle ────────────────────────────── */
+const filterBtn    = document.getElementById('filterToggleBtn');
+const filterPanel  = document.getElementById('advancedFilters');
+
+// Show panel if salary filters are already active
+const params = new URLSearchParams(window.location.search);
+if (params.get('salary_min') || params.get('salary_max')) {
+  filterPanel.classList.add('open');
+  filterBtn.classList.add('active');
+}
+
+filterBtn?.addEventListener('click', () => {
+  const isOpen = filterPanel.classList.toggle('open');
+  filterBtn.classList.toggle('active', isOpen);
+});
+</script>
+{% endblock %}

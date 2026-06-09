@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile{% endblock %}
+
+{% block content %}
+<div class="container--md" style="padding: 2rem 1.25rem;">
+
+  <div class="page-header mb-4">
+    <h1 class="section-title">Edit Profile</h1>
+    <p class="section-subtitle">Keep your profile up to date to attract better opportunities.</p>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    {# ── Account Info ──────────────────────────────────────── #}
+    <div class="card mb-3">
+      <div class="card-header"><i class="ri-user-line"></i> Account Info</div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            {{ user_form.first_name }}
+            {% if user_form.first_name.errors %}<p class="form-error">{{ user_form.first_name.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            {{ user_form.last_name }}
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          {{ user_form.email }}
+          {% if user_form.email.errors %}<p class="form-error">{{ user_form.email.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# ── Profile Details ───────────────────────────────────── #}
+    <div class="card mb-3">
+      <div class="card-header"><i class="ri-id-card-line"></i> Profile Details</div>
+      <div class="card-body">
+
+        {# Avatar upload with preview #}
+        <div class="form-group avatar-upload-group">
+          <label class="form-label">Profile Photo</label>
+          <div class="avatar-upload-row">
+            <div class="avatar-preview" id="avatarPreview">
+              {% if request.user.profile.image %}
+                <img src="{{ request.user.profile.image.url }}" id="avatarImg" alt="Avatar" />
+              {% else %}
+                <span class="avatar-initials" id="avatarInitials">
+                  {{ request.user.username|first|upper }}
+                </span>
+              {% endif %}
+            </div>
+            <div>
+              {{ profile_form.image }}
+              <p class="form-hint">JPG, PNG or GIF. Max 2MB.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            {{ profile_form.phone }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            {{ profile_form.location }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Bio / About</label>
+          {{ profile_form.bio }}
+        </div>
+
+        {% if request.user.profile.user_type == 'worker' %}
+        <div class="form-group">
+          <label class="form-label">Skills</label>
+          {{ profile_form.skills }}
+          <p class="form-hint">Comma-separated: Driving, Cleaning, Baby care</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Experience</label>
+          {{ profile_form.experience }}
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <div style="display:flex; gap:1rem; justify-content:flex-end;">
+      <a href="{% url 'profile' request.user.username %}" class="btn btn-outline">
+        Cancel
+      </a>
+      <button type="submit" class="btn btn-primary">
+        <i class="ri-save-line"></i> Save Changes
+      </button>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Live avatar preview when a file is selected
+  document.querySelector('input[type="file"]')?.addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const preview = document.getElementById('avatarPreview');
+      preview.innerHTML = `<img src="${e.target.result}" id="avatarImg" alt="Preview" />`;
+    };
+    reader.readAsDataURL(file);
+  });
+</script>
+{% endblock %}

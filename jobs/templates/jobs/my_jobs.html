@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}My Jobs{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:2rem 1.25rem">
+
+  <div class="dashboard-greeting mb-4">
+    <div>
+      <h1 class="section-title">My Listings</h1>
+      <p class="section-subtitle">Manage your posted jobs.</p>
+    </div>
+    <a href="{% url 'create_job' %}" class="btn btn-primary">
+      <i class="ri-add-circle-line"></i> Post New Job
+    </a>
+  </div>
+
+  {% if jobs %}
+    <div class="my-jobs-list">
+      {% for job in jobs %}
+        <div class="my-job-card card">
+          <div class="my-job-card-body">
+
+            {# Image #}
+            <div class="my-job-img">
+              {% if job.image %}
+                <img src="{{ job.image.url }}" alt="{{ job.title }}" />
+              {% else %}
+                <div class="my-job-img-placeholder">
+                  {{ job.get_category_display|first }}
+                </div>
+              {% endif %}
+            </div>
+
+            {# Info #}
+            <div class="my-job-info">
+              <div class="my-job-top">
+                <div>
+                  <span class="badge badge-primary">{{ job.get_category_display }}</span>
+                  <h3 class="my-job-title mt-1">
+                    <a href="{% url 'job_detail' job.pk %}">{{ job.title }}</a>
+                  </h3>
+                  <p class="text-muted" style="font-size:.85rem">
+                    <i class="ri-map-pin-line"></i> {{ job.location }}
+                    &nbsp;·&nbsp;
+                    <i class="ri-money-rupee-circle-line"></i> ₹{{ job.salary }}/mo
+                    &nbsp;·&nbsp;
+                    <i class="ri-time-line"></i> {{ job.created_at|timesince }} ago
+                  </p>
+                </div>
+                <div class="my-job-applicant-count">
+                  <a href="{% url 'applicants' job.pk %}" class="applicant-count-badge">
+                    <i class="ri-group-line"></i>
+                    <span>{{ job.get_applicant_count }}</span>
+                    <small>applicant{{ job.get_applicant_count|pluralize }}</small>
+                  </a>
+                </div>
+              </div>
+
+              <p class="my-job-desc text-muted">
+                {{ job.description|truncatechars:120 }}
+              </p>
+
+              <div class="my-job-actions">
+                <a href="{% url 'applicants' job.pk %}" class="btn btn-primary btn-sm">
+                  <i class="ri-group-line"></i> Applicants
+                </a>
+                <a href="{% url 'edit_job' job.pk %}" class="btn btn-outline btn-sm">
+                  <i class="ri-pencil-line"></i> Edit
+                </a>
+                <form method="POST" action="{% url 'delete_job' job.pk %}"
+                      onsubmit="return confirm('Delete this job? This cannot be undone.')">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="ri-delete-bin-line"></i> Delete
+                  </button>
+                </form>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon">📋</span>
+      <h3>No listings yet</h3>
+      <p>Post your first job to start receiving applications.</p>
+      <a href="{% url 'create_job' %}" class="btn btn-primary">
+        <i class="ri-add-circle-line"></i> Post a Job
+      </a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

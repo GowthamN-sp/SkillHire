@@ -1,0 +1,23 @@
+{# ══════════════════════════════════════════════════════════ #}
+{#  FILE: templates/errors/404.html                         #}
+{# ══════════════════════════════════════════════════════════ #}
+{% extends 'base.html' %}
+{% block title %}Page Not Found{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <div class="error-content">
+    <span class="error-code">404</span>
+    <h1>Page Not Found</h1>
+    <p>Oops! The page you're looking for doesn't exist or has been moved.</p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">
+      <a href="/" class="btn btn-primary btn-lg">
+        <i class="ri-home-line"></i> Back to Home
+      </a>
+      <a href="javascript:history.back()" class="btn btn-outline btn-lg">
+        <i class="ri-arrow-left-line"></i> Go Back
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

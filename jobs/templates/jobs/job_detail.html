@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% block title %}{{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="container job-detail-page">
+
+  <div class="job-detail-grid">
+
+    {# ── Main Content ──────────────────────────────────────── #}
+    <div class="job-detail-main">
+
+      {# Header card #}
+      <div class="card job-detail-header">
+        {% if job.image %}
+          <img src="{{ job.image.url }}" alt="{{ job.title }}" class="job-detail-img" />
+        {% endif %}
+        <div class="card-body">
+          <div class="job-detail-title-row">
+            <div>
+              <span class="badge badge-primary">{{ job.get_category_display }}</span>
+              <h1 class="job-detail-title">{{ job.title }}</h1>
+            </div>
+            {# Save button #}
+            {% if user.is_authenticated and user.profile.user_type == 'worker' %}
+              <button class="save-btn {% if user in job.saved_by.all %}saved{% endif %}"
+                      data-job-id="{{ job.pk }}" title="Save job">
+                <i class="{% if user in job.saved_by.all %}ri-bookmark-fill{% else %}ri-bookmark-line{% endif %}"></i>
+              </button>
+            {% endif %}
+          </div>
+
+          <div class="job-meta-row">
+            <span class="job-meta-item"><i class="ri-map-pin-line"></i> {{ job.location }}</span>
+            <span class="job-meta-item"><i class="ri-money-rupee-circle-line"></i> ₹{{ job.salary }}/month</span>
+            <span class="job-meta-item"><i class="ri-group-line"></i> {{ applicant_count }} applicant{{ applicant_count|pluralize }}</span>
+            <span class="job-meta-item"><i class="ri-time-line"></i> {{ job.created_at|timesince }} ago</span>
+          </div>
+        </div>
+      </div>
+
+      {# Description #}
+      <div class="card card-body job-detail-section">
+        <h3 class="job-section-title"><i class="ri-file-text-line"></i> Job Description</h3>
+        <div class="job-description">{{ job.description|linebreaks }}</div>
+      </div>
+
+      {# Apply section #}
+      {% if user.is_authenticated %}
+
+        {% if user == job.user %}
+          <div class="card card-body job-detail-section">
+            <p class="text-muted" style="text-align:center">
+              <i class="ri-information-line"></i> This is your own job listing.
+              <a href="{% url 'applicants' job.pk %}" class="btn btn-primary btn-sm" style="margin-left:.5rem">
+                View Applicants
+              </a>
+            </p>
+          </div>
+
+        {% elif user.profile.user_type == 'worker' %}
+          <div class="card card-body job-detail-section" id="applySection">
+            {% if user_application %}
+              <div class="applied-status applied-status--{{ user_application.status }}">
+                <div>
+                  <p class="applied-status-label">Your application is
+                    <strong>{{ user_application.get_status_display }}</strong>
+                  </p>
+                  <p class="text-muted">Applied {{ user_application.applied_at|timesince }} ago</p>
+                  {% if user_application.cover_note %}
+                    <p class="applied-note">"{{ user_application.cover_note }}"</p>
+                  {% endif %}
+                </div>
+                <form method="POST" action="{% url 'withdraw_application' user_application.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline btn-sm"
+                          onclick="return confirm('Withdraw this application?')">
+                    <i class="ri-close-line"></i> Withdraw
+                  </button>
+                </form>
+              </div>
+            {% else %}
+              <h3 class="job-section-title"><i class="ri-send-plane-line"></i> Apply for this Job</h3>
+              <form method="POST" action="{% url 'apply_job' job.pk %}">
+                {% csrf_token %}
+                <div class="form-group">
+                  {{ application_form.cover_note.label_tag }}
+                  {{ application_form.cover_note }}
+                </div>
+                <button type="submit" class="btn btn-primary">
+                  <i class="ri-send-plane-fill"></i> Submit Application
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+
+      {% else %}
+        <div class="card card-body job-detail-section" style="text-align:center">
+          <p class="text-muted">Please log in to apply for this job.</p>
+          <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary mt-2">
+            Login to Apply
+          </a>
+        </div>
+      {% endif %}
+
+    </div>
+
+    {# ── Sidebar ───────────────────────────────────────────── #}
+    <div class="job-detail-sidebar">
+
+      {# Employer card #}
+      <div class="card card-body sidebar-card">
+        <h4 class="sidebar-title">Posted by</h4>
+        <a href="{% url 'profile' job.user.username %}" class="employer-profile-link">
+          {% if job.user.profile.image %}
+            <img src="{{ job.user.profile.image.url }}" alt="{{ job.user.username }}" class="employer-avatar" />
+          {% else %}
+            <div class="employer-avatar employer-avatar--placeholder">
+              {{ job.user.username|first|upper }}
+            </div>
+          {% endif %}
+          <div>
+            <p class="employer-name">{{ job.user.get_full_name|default:job.user.username }}</p>
+            <p class="text-muted">Employer</p>
+          </div>
+        </a>
+        {% if job.phone %}
+          <a href="https://wa.me/{{ job.phone|cut:' '|cut:'+' }}"
+             target="_blank" rel="noopener"
+             class="btn btn-success btn-full mt-3">
+            <i class="ri-whatsapp-line"></i> WhatsApp Employer
+          </a>
+          <a href="tel:{{ job.phone }}" class="btn btn-outline btn-full mt-2">
+            <i class="ri-phone-line"></i> {{ job.phone }}
+          </a>
+        {% endif %}
+      </div>
+
+      {# Quick info #}
+      <div class="card card-body sidebar-card">
+        <h4 class="sidebar-title">Job Info</h4>
+        <ul class="job-info-list">
+          <li><span>Category</span><strong>{{ job.get_category_display }}</strong></li>
+          <li><span>Location</span><strong>{{ job.location }}</strong></li>
+          <li><span>Salary</span><strong>₹{{ job.salary }}/month</strong></li>
+          <li><span>Posted</span><strong>{{ job.created_at|date:"d M Y" }}</strong></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Save/unsave button AJAX
+  document.querySelector('.save-btn')?.addEventListener('click', function () {
+    const jobId = this.dataset.jobId;
+    fetch(`/jobs/${jobId}/save/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+    })
+    .then(r => r.json())
+    .then(data => {
+      const icon = this.querySelector('i');
+      icon.className = data.saved ? 'ri-bookmark-fill' : 'ri-bookmark-line';
+      this.classList.toggle('saved', data.saved);
+    });
+  });
+</script>
+{% endblock %}

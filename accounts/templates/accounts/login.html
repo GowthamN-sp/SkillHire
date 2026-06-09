@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card card">
+    <div class="auth-header">
+      <span class="auth-logo">⚡</span>
+      <h1>Welcome back</h1>
+      <p>Log in to your SkillHire account.</p>
+    </div>
+
+    <form method="POST" class="auth-form" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          <i class="ri-error-warning-line"></i>
+          {{ form.non_field_errors.0 }}
+        </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        {{ form.username }}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="input-password-wrap">
+          {{ form.password }}
+          <button type="button" class="toggle-password" aria-label="Show password">
+            <i class="ri-eye-line" id="eyeIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full btn-lg mt-3">
+        <i class="ri-login-box-line"></i> Log In
+      </button>
+    </form>
+
+    <p class="auth-footer-text">
+      Don't have an account? <a href="{% url 'signup' %}">Sign up free</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Password show/hide toggle
+  const pwField = document.getElementById('id_password');
+  const eyeBtn  = document.querySelector('.toggle-password');
+  const eyeIcon = document.getElementById('eyeIcon');
+  eyeBtn?.addEventListener('click', () => {
+    const show = pwField.type === 'password';
+    pwField.type    = show ? 'text' : 'password';
+    eyeIcon.className = show ? 'ri-eye-off-line' : 'ri-eye-line';
+  });
+</script>
+{% endblock %}

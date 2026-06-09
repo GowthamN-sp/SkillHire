@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}Applicants — {{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 2rem 1.25rem;">
+
+  {# ── Header ──────────────────────────────────────────────── #}
+  <div class="applicants-header mb-4">
+    <div>
+      <a href="{% url 'my_jobs' %}" class="back-link">
+        <i class="ri-arrow-left-line"></i> My Jobs
+      </a>
+      <h1 class="section-title mt-2">Applicants for "{{ job.title }}"</h1>
+      <p class="section-subtitle">{{ job.location }} · ₹{{ job.salary }}/month</p>
+    </div>
+    <a href="{% url 'job_detail' job.pk %}" class="btn btn-outline btn-sm">
+      <i class="ri-eye-line"></i> View Listing
+    </a>
+  </div>
+
+  {# ── Status filter tabs ───────────────────────────────────── #}
+  <div class="status-tabs mb-4">
+    <a href="?status=" class="status-tab {% if not status_filter %}active{% endif %}">
+      All <span class="tab-count">{{ counts.all }}</span>
+    </a>
+    <a href="?status=pending" class="status-tab {% if status_filter == 'pending' %}active{% endif %}">
+      Pending <span class="tab-count tab-count--warning">{{ counts.pending }}</span>
+    </a>
+    <a href="?status=accepted" class="status-tab {% if status_filter == 'accepted' %}active{% endif %}">
+      Accepted <span class="tab-count tab-count--success">{{ counts.accepted }}</span>
+    </a>
+    <a href="?status=rejected" class="status-tab {% if status_filter == 'rejected' %}active{% endif %}">
+      Rejected <span class="tab-count tab-count--danger">{{ counts.rejected }}</span>
+    </a>
+  </div>
+
+  {# ── Applicants grid ──────────────────────────────────────── #}
+  {% if applications %}
+    <div class="applicants-grid">
+      {% for app in applications %}
+        <div class="applicant-card card">
+          <div class="applicant-card-body">
+
+            {# Avatar + name #}
+            <div class="applicant-top">
+              <a href="{% url 'profile' app.applicant.username %}" class="applicant-avatar-link">
+                {% if app.applicant.profile.image %}
+                  <img src="{{ app.applicant.profile.image.url }}"
+                       alt="{{ app.applicant.username }}"
+                       class="applicant-avatar" />
+                {% else %}
+                  <div class="applicant-avatar applicant-avatar--placeholder">
+                    {{ app.applicant.username|first|upper }}
+                  </div>
+                {% endif %}
+              </a>
+              <div class="applicant-info">
+                <a href="{% url 'profile' app.applicant.username %}" class="applicant-name">
+                  {{ app.applicant.get_full_name|default:app.applicant.username }}
+                </a>
+                <p class="text-muted">
+                  {% if app.applicant.profile.location %}
+                    <i class="ri-map-pin-line"></i> {{ app.applicant.profile.location }}
+                  {% endif %}
+                </p>
+              </div>
+              <span class="badge
+                {% if app.status == 'accepted' %}badge-success
+                {% elif app.status == 'rejected' %}badge-danger
+                {% else %}badge-warning{% endif %}">
+                {{ app.get_status_display }}
+              </span>
+            </div>
+
+            {# Skills #}
+            {% if app.applicant.profile.skills %}
+              <div class="applicant-skills">
+                {% for skill in app.applicant.profile.get_skills_list %}
+                  <span class="badge badge-gray">{{ skill }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {# Experience #}
+            {% if app.applicant.profile.experience %}
+              <p class="applicant-exp text-muted">
+                <i class="ri-briefcase-line"></i>
+                {{ app.applicant.profile.experience }}
+              </p>
+            {% endif %}
+
+            {# Cover note #}
+            {% if app.cover_note %}
+              <blockquote class="applicant-note">
+                "{{ app.cover_note|truncatechars:150 }}"
+              </blockquote>
+            {% endif %}
+
+            <p class="text-muted" style="font-size:.8rem; margin-bottom:.75rem;">
+              Applied {{ app.applied_at|timesince }} ago
+            </p>
+
+            {# Actions #}
+            <div class="applicant-actions">
+
+              {# Contact buttons #}
+              {% if app.applicant.profile.phone %}
+                <a href="https://wa.me/{{ app.applicant.profile.phone|cut:' '|cut:'+' }}"
+                   target="_blank" class="btn btn-success btn-sm">
+                  <i class="ri-whatsapp-line"></i> WhatsApp
+                </a>
+                <a href="tel:{{ app.applicant.profile.phone }}"
+                   class="btn btn-outline btn-sm">
+                  <i class="ri-phone-line"></i> Call
+                </a>
+              {% endif %}
+
+              {# Status change buttons — only show relevant ones #}
+              {% if app.status != 'accepted' %}
+                <form method="POST" action="{% url 'update_application_status' app.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="accepted" />
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="ri-checkbox-circle-line"></i> Accept
+                  </button>
+                </form>
+              {% endif %}
+
+              {% if app.status != 'rejected' %}
+                <form method="POST" action="{% url 'update_application_status' app.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="rejected" />
+                  <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="ri-close-circle-line"></i> Reject
+                  </button>
+                </form>
+              {% endif %}
+
+              {% if app.status != 'pending' %}
+                <form method="POST" action="{% url 'update_application_status' app.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="pending" />
+                  <button type="submit" class="btn btn-outline btn-sm">
+                    <i class="ri-refresh-line"></i> Reset
+                  </button>
+                </form>
+              {% endif %}
+
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon">👥</span>
+      <h3>No applicants yet</h3>
+      <p>
+        {% if status_filter %}
+          No {{ status_filter }} applications. <a href="?status=">View all</a>
+        {% else %}
+          Share your listing to attract applicants.
+        {% endif %}
+      </p>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

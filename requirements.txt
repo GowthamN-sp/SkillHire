@@ -1,0 +1,16 @@
+# Core
+Django>=5.0,<5.2
+Pillow>=10.0          # image uploads (ImageField)
+
+# Production server
+gunicorn>=22.0
+
+# Static files (replaces whitenoise in dev, used in prod)
+whitenoise>=6.6
+
+# PostgreSQL (for Phase 7 / Render deployment)
+psycopg2-binary>=2.9
+dj-database-url>=2.1
+
+# Environment variable management
+python-decouple>=3.8

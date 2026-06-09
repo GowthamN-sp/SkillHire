@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Saved Jobs{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:2rem 1.25rem">
+
+  <div class="page-header mb-4">
+    <h1 class="section-title">Saved Jobs</h1>
+    <p class="section-subtitle">Jobs you've bookmarked for later.</p>
+  </div>
+
+  {% if jobs %}
+    <div class="jobs-grid">
+      {% for job in jobs %}
+        <div class="job-card card">
+          <div class="job-card-img-wrap">
+            {% if job.image %}
+              <img src="{{ job.image.url }}" alt="{{ job.title }}" class="job-card-img" loading="lazy"/>
+            {% else %}
+              <div class="job-card-img-placeholder">
+                {% if job.category == 'maid' %}🧹{% elif job.category == 'driver' %}🚗
+                {% elif job.category == 'security' %}🛡️{% elif job.category == 'electrician' %}⚡
+                {% elif job.category == 'cook' %}🍳{% else %}💼{% endif %}
+              </div>
+            {% endif %}
+            <span class="job-card-category badge badge-primary">{{ job.get_category_display }}</span>
+            <button class="job-card-save save-btn saved" data-job-id="{{ job.pk }}">
+              <i class="ri-bookmark-fill"></i>
+            </button>
+          </div>
+          <div class="job-card-body">
+            <h3 class="job-card-title">
+              <a href="{% url 'job_detail' job.pk %}">{{ job.title }}</a>
+            </h3>
+            <div class="job-card-meta">
+              <span><i class="ri-map-pin-line"></i> {{ job.location }}</span>
+              <span><i class="ri-money-rupee-circle-line"></i> ₹{{ job.salary }}/mo</span>
+            </div>
+            <p class="job-card-desc">{{ job.description|truncatechars:90 }}</p>
+          </div>
+          <div class="job-card-footer">
+            <div class="job-card-poster">
+              {% if job.user.profile.image %}
+                <img src="{{ job.user.profile.image.url }}" alt="" class="poster-avatar"/>
+              {% else %}
+                <span class="poster-avatar poster-avatar--placeholder">{{ job.user.username|first|upper }}</span>
+              {% endif %}
+              <span class="poster-name text-muted">{{ job.user.get_full_name|default:job.user.username }}</span>
+            </div>
+            <div class="job-card-actions">
+              <a href="{% url 'job_detail' job.pk %}" class="btn btn-primary btn-sm">Apply</a>
+              {% if job.phone %}
+                <a href="https://wa.me/{{ job.phone|cut:' '|cut:'+' }}"
+                   target="_blank" class="btn btn-success btn-sm">
+                  <i class="ri-whatsapp-line"></i>
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon">🔖</span>
+      <h3>No saved jobs yet</h3>
+      <p>Tap the bookmark icon on any job to save it here.</p>
+      <a href="{% url 'home' %}" class="btn btn-primary">
+        <i class="ri-search-line"></i> Browse Jobs
+      </a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.save-btn').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    e.preventDefault();
+    const jobId = this.dataset.jobId;
+    fetch(`/jobs/${jobId}/save/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.saved) {
+        // Remove the card from the page when unsaved
+        this.closest('.job-card').style.opacity = '0';
+        this.closest('.job-card').style.transform = 'scale(.95)';
+        setTimeout(() => this.closest('.job-card').remove(), 300);
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

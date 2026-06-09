@@ -1,0 +1,53 @@
+/* ═══════════════════════════════════════════════════════════
+   static/css/skeleton.css — Loading skeleton animations
+   ═══════════════════════════════════════════════════════════ */
+
+/* Base shimmer animation */
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position:  600px 0; }
+}
+
+.skeleton {
+  display: inline-block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--bg-input) 25%,
+    var(--border)   50%,
+    var(--bg-input) 75%
+  );
+  background-size: 600px 100%;
+  animation: shimmer 1.4s infinite ease;
+}
+
+/* Pre-built skeleton shapes */
+.sk-text  { height: .875rem; border-radius: 4px; }
+.sk-title { height: 1.4rem;  border-radius: 4px; }
+.sk-img   { border-radius: var(--radius); }
+.sk-btn   { height: 2.25rem; border-radius: var(--radius-sm); width: 100px; }
+.sk-avatar{ border-radius: 50%; }
+
+/* Width helpers */
+.sk-w-25  { width: 25%; } .sk-w-40 { width: 40%; }
+.sk-w-60  { width: 60%; } .sk-w-75 { width: 75%; }
+.sk-w-100 { width: 100%; }
+
+/* ── Job Card Skeleton ─────────────────────────────────────── */
+.skeleton-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+.skeleton-card .sk-img {
+  width: 100%; height: 160px;
+  margin-bottom: .25rem;
+}
+.skeleton-card .sk-row {
+  display: flex; align-items: center; gap: .5rem;
+}

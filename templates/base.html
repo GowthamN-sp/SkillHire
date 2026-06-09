@@ -1,0 +1,50 @@
+{# templates/base.html — Master layout. Every page extends this. #}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SkillHire — Find skilled blue-collar workers or get hired fast." />
+
+  <title>{% block title %}SkillHire{% endblock %} | SkillHire</title>
+
+  <!-- Favicon -->
+  <link rel="icon" href="{% static 'images/logo.svg' %}" type="image/svg+xml" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Remix Icons (free icon library) -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+
+  <!-- Your global CSS -->
+  <link rel="stylesheet" href="{% static 'css/main.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/skeleton.css' %}" />
+
+  {% block extra_css %}{% endblock %}
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+
+  {# ── Navbar ────────────────────────────────── #}
+  {% include 'partials/_navbar.html' %}
+
+  {# ── Flash messages (success / error) ────────── #}
+  {% include 'partials/_messages.html' %}
+
+  {# ── Page content ─────────────────────────────── #}
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  {# ── Footer ────────────────────────────────── #}
+  {% include 'partials/_footer.html' %}
+
+  <!-- Global JS -->
+  <script src="{% static 'js/main.js' %}"></script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

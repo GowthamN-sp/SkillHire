@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+{% block title %}Employer Dashboard{% endblock %}
+
+{% block content %}
+<div class="container dashboard-page">
+
+  {# ── Greeting ─────────────────────────────────────────────── #}
+  <div class="dashboard-greeting">
+    <div>
+      <h1 class="section-title">
+        🏢 Welcome, {{ request.user.first_name|default:request.user.username }}!
+      </h1>
+      <p class="section-subtitle">Manage your listings and review applicants.</p>
+    </div>
+    <a href="{% url 'create_job' %}" class="btn btn-primary">
+      <i class="ri-add-circle-line"></i> Post New Job
+    </a>
+  </div>
+
+  {# ── Stat cards ───────────────────────────────────────────── #}
+  <div class="stats-row">
+    <div class="stat-card stat-card--blue">
+      <div class="stat-card-icon"><i class="ri-briefcase-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_jobs }}</p>
+        <p class="stat-card-label">Active Listings</p>
+      </div>
+    </div>
+    <div class="stat-card stat-card--purple">
+      <div class="stat-card-icon"><i class="ri-group-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_applicants }}</p>
+        <p class="stat-card-label">Total Applicants</p>
+      </div>
+    </div>
+    <div class="stat-card stat-card--yellow">
+      <div class="stat-card-icon"><i class="ri-time-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_pending }}</p>
+        <p class="stat-card-label">Awaiting Review</p>
+      </div>
+    </div>
+    <div class="stat-card stat-card--green">
+      <div class="stat-card-icon"><i class="ri-checkbox-circle-fill"></i></div>
+      <div>
+        <p class="stat-card-number">{{ total_accepted }}</p>
+        <p class="stat-card-label">Accepted</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+
+    {# ── Left column ──────────────────────────────────────── #}
+    <div class="dashboard-left">
+
+      {# Applicants chart #}
+      <div class="card card-body dashboard-section">
+        <div class="section-header-row">
+          <h3 class="dashboard-section-title">
+            <i class="ri-bar-chart-2-line"></i> Incoming Applicants (Last 14 Days)
+          </h3>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="activityChart" height="90"></canvas>
+        </div>
+      </div>
+
+      {# Jobs table ─────────────────────────────────────────── #}
+      <div class="card dashboard-section">
+        <div class="card-header section-header-row">
+          <span><i class="ri-briefcase-line"></i> Your Listings</span>
+          <a href="{% url 'my_jobs' %}" class="view-all-link">Manage all →</a>
+        </div>
+        {% if jobs_with_counts %}
+          <div class="jobs-table-wrap">
+            <table class="jobs-table">
+              <thead>
+                <tr>
+                  <th>Job Title</th>
+                  <th>Location</th>
+                  <th>Total</th>
+                  <th>Pending</th>
+                  <th>Accepted</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in jobs_with_counts %}
+                  <tr>
+                    <td>
+                      <a href="{% url 'job_detail' item.job.pk %}" class="table-job-title">
+                        {{ item.job.title }}
+                      </a>
+                      <span class="badge badge-primary" style="margin-left:.4rem; font-size:.7rem">
+                        {{ item.job.get_category_display }}
+                      </span>
+                    </td>
+                    <td class="text-muted">{{ item.job.location }}</td>
+                    <td><strong>{{ item.total }}</strong></td>
+                    <td>
+                      {% if item.pending %}
+                        <span class="badge badge-warning">{{ item.pending }}</span>
+                      {% else %}
+                        <span class="text-muted">—</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if item.accepted %}
+                        <span class="badge badge-success">{{ item.accepted }}</span>
+                      {% else %}
+                        <span class="text-muted">—</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <a href="{% url 'applicants' item.job.pk %}" class="btn btn-outline btn-sm">
+                        Review
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding:2rem">
+            <span class="empty-state-icon">📋</span>
+            <h3>No listings yet</h3>
+            <a href="{% url 'create_job' %}" class="btn btn-primary mt-2">Post a Job</a>
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+
+    {# ── Right column ─────────────────────────────────────── #}
+    <div class="dashboard-right">
+
+      {# Recent applicants ──────────────────────────────────── #}
+      <div class="card dashboard-section">
+        <div class="card-header section-header-row">
+          <span><i class="ri-user-received-line"></i> Recent Applicants</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          {% if recent_applicants %}
+            {% for app in recent_applicants %}
+              <div class="activity-row">
+                <div class="applicant-avatar-sm">
+                  {% if app.applicant.profile.image %}
+                    <img src="{{ app.applicant.profile.image.url }}"
+                         alt="{{ app.applicant.username }}" />
+                  {% else %}
+                    {{ app.applicant.username|first|upper }}
+                  {% endif %}
+                </div>
+                <div class="activity-info">
+                  <a href="{% url 'profile' app.applicant.username %}" class="activity-title">
+                    {{ app.applicant.get_full_name|default:app.applicant.username }}
+                  </a>
+                  <p class="text-muted activity-meta">
+                    Applied to <strong>{{ app.job.title }}</strong>
+                    · {{ app.applied_at|timesince }} ago
+                  </p>
+                </div>
+                <span class="badge
+                  {% if app.status == 'accepted' %}badge-success
+                  {% elif app.status == 'rejected' %}badge-danger
+                  {% else %}badge-warning{% endif %}">
+                  {{ app.get_status_display }}
+                </span>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state" style="padding:1.5rem">
+              <span class="empty-state-icon">👥</span>
+              <h3>No applicants yet</h3>
+              <p>Post a job to start receiving applications.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Quick links ────────────────────────────────────────── #}
+      <div class="card card-body dashboard-section">
+        <h3 class="dashboard-section-title mb-3">
+          <i class="ri-links-line"></i> Quick Links
+        </h3>
+        <div class="quick-links">
+          <a href="{% url 'create_job' %}" class="quick-link-item">
+            <i class="ri-add-circle-line"></i> Post New Job
+          </a>
+          <a href="{% url 'my_jobs' %}" class="quick-link-item">
+            <i class="ri-briefcase-line"></i> Manage Listings
+          </a>
+          <a href="{% url 'notifications' %}" class="quick-link-item">
+            <i class="ri-notification-3-line"></i> Notifications
+          </a>
+          <a href="{% url 'edit_profile' %}" class="quick-link-item">
+            <i class="ri-settings-3-line"></i> Edit Profile
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridColor  = isDark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.06)';
+  const labelColor = isDark ? '#94a3b8' : '#6b7280';
+
+  const ctx = document.getElementById('activityChart').getContext('2d');
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, 160);
+  gradient.addColorStop(0, 'rgba(79,70,229,.35)');
+  gradient.addColorStop(1, 'rgba(79,70,229,0)');
+
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: JSON.parse('{{ chart_data.labels|escapejs }}'),
+      datasets: [{
+        label: 'Applications',
+        data: JSON.parse('{{ chart_data.counts|escapejs }}'),
+        borderColor: '#4f46e5',
+        backgroundColor: gradient,
+        borderWidth: 2.5,
+        pointBackgroundColor: '#4f46e5',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        fill: true,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: {
+          grid: { color: gridColor },
+          ticks: { color: labelColor, font: { size: 11 } }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            stepSize: 1,
+            color: labelColor,
+            font: { size: 11 }
+          },
+          grid: { color: gridColor }
+        }
+      }
+    }
+  });
+</script>
+{% endblock %}
